@@ -1,0 +1,117 @@
+from models import Player
+from tournament_manager import TournamentManager
+
+
+def seed_bennett_league() -> TournamentManager:
+    """Seeds teams, student players, and sample Bennett Premier League matches."""
+    tm = TournamentManager()
+    tm.register_team("BFC", "Bennett Strikers", "SCSET (CSE)")
+    tm.register_team("SCU", "SCSET United", "SCSET (AI & DS)")
+    tm.register_team("LMF", "Law & Mgmt FC", "School of Law & Management")
+    tm.register_team("BTT", "Bio-Tech Titans", "School of Engineering")
+
+    # Project Group Members registered as Captains / Star Players
+    star_players = [
+        ("BFC", Player("s26cseu2815", "Luvvya Tyagi", "FWD", 10)),
+        ("BFC", Player("s26cseu2805", "Abhyas Anand Pandey", "MID", 8)),
+        ("SCU", Player("s26cseu3624", "Devansh Chhabra", "FWD", 9)),
+        ("SCU", Player("s26cseu2981", "Sanchay Soorya Pandey", "DEF", 4)),
+        ("LMF", Player("s26cseu3614", "Parth Singh", "GK", 1)),
+    ]
+    for tid, player in star_players:
+        tm.register_player(tid, player)
+
+    # Populate remaining squad slots so each team has 11 fit players
+    positions = ["GK", "DEF", "DEF", "DEF", "DEF", "MID", "MID", "MID", "MID", "FWD", "FWD"]
+    for tid in ["BFC", "SCU", "LMF", "BTT"]:
+        existing = len(tm.teams[tid].roster)
+        for idx in range(existing + 1, 12):
+            tm.register_player(
+                tid,
+                Player(
+                    enrollment_id=f"s26{tid.lower()}{100 + idx}",
+                    name=f"{tid}_Player_{idx}",
+                    position=positions[idx - 1],
+                    jersey_no=10 + idx,
+                ),
+            )
+
+    # Schedule & record sample fixtures
+    tm.schedule_match("M01", "BFC", "SCU", "2026-11-25", "17:00-18:30", "Bennett Main Turf A")
+    tm.record_match_result("M01", 3, 1, scorers={"s26cseu2815": 2, "s26cseu2805": 1, "s26cseu3624": 1})
+
+    tm.schedule_match("M02", "LMF", "BTT", "2026-11-25", "17:00-18:30", "Bennett Practice Turf B")
+    tm.record_match_result("M02", 2, 0, scorers={"s26cseu3614": 1})
+
+    tm.schedule_match("M03", "BFC", "LMF", "2026-11-27", "17:00-18:30", "Bennett Main Turf A")
+    tm.record_match_result("M03", 4, 1, scorers={"s26cseu2815": 3, "s26cseu2805": 1})
+
+    tm.schedule_match("M04", "SCU", "BTT", "2026-11-27", "18:30-20:00", "Bennett Main Turf A")
+    tm.record_match_result("M04", 2, 2, scorers={"s26cseu3624": 2})
+
+    return tm
+
+
+def display_points_table(tm: TournamentManager) -> None:
+    print("\n=== BENNETT.EDU FOOTBALL LEAGUE — POINTS TABLE ===")
+    print(f"{'Pos':<4} {'Team':<20} {'P':<3} {'W':<3} {'D':<3} {'L':<3} {'GF':<4} {'GA':<4} {'GD':<4} {'Pts':<4}")
+    print("-" * 60)
+    for pos, t in enumerate(tm.get_points_table(), 1):
+        print(
+            f"{pos:<4} {t.name:<20} {t.played:<3} {t.won:<3} {t.drawn:<3} "
+            f"{t.lost:<3} {t.goals_for:<4} {t.goals_against:<4} {t.goal_difference:<4} {t.points:<4}"
+        )
+
+
+def display_top_scorers(tm: TournamentManager) -> None:
+    print("\n=== GOLDEN BOOT LEADERBOARD ===")
+    for rank, (player, team_name) in enumerate(tm.get_top_scorers(), 1):
+        print(f"{rank}. {player.name} ({player.enrollment_id}) [{team_name}] - {player.goals} Goals")
+
+
+def main() -> None:
+    tm = seed_bennett_league()
+    display_points_table(tm)
+    display_top_scorers(tm)
+    tm.save_to_json("data/league_state.json")
+
+    while True:
+        print("\n--- Bennett.edu Football Management CLI ---")
+        print("[1] View Points Table   [2] View Top Scorers   [3] Schedule Fixture")
+        print("[4] Record Match Score  [5] Export JSON State  [6] Exit")
+        choice = input("Select option: ").strip()
+
+        try:
+            if choice == "1":
+                display_points_table(tm)
+            elif choice == "2":
+                display_top_scorers(tm)
+            elif choice == "3":
+                mid = input("Match ID (e.g. M05): ")
+                ta = input("Team A ID (e.g. BFC): ")
+                tb = input("Team B ID (e.g. BTT): ")
+                dt = input("Date (YYYY-MM-DD): ")
+                slot = input("Time Slot (e.g. 17:00-18:30): ")
+                grd = input("Ground (Bennett Main Turf A / Bennett Practice Turf B): ")
+                tm.schedule_match(mid, ta, tb, dt, slot, grd)
+                print(f"Fixture {mid.upper()} scheduled successfully!")
+            elif choice == "4":
+                mid = input("Match ID: ")
+                sa = int(input("Team A Goals: "))
+                sb = int(input("Team B Goals: "))
+                tm.record_match_result(mid, sa, sb)
+                print("Match score recorded and points table updated!")
+            elif choice == "5":
+                tm.save_to_json("data/league_state.json")
+                print("Saved league data to data/league_state.json")
+            elif choice == "6":
+                print("Exiting Bennett.edu Football Management System.")
+                break
+            else:
+                print("Invalid choice. Please enter 1-6.")
+        except (ValueError, KeyError) as exc:
+            print(f"[Error] {exc}")
+
+
+if __name__ == "__main__":
+    main()
